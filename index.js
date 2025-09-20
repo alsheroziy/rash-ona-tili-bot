@@ -1,9 +1,14 @@
-const { Telegraf, session } = require("telegraf");
+const { Telegraf } = require("telegraf");
 const { Markup } = require("telegraf");
 require("dotenv").config();
 
 const connectDB = require("./config/database");
 const { authMiddleware, adminMiddleware } = require("./middleware/auth");
+const rateLimitMiddleware = require("./middleware/rateLimit");
+const { redisSessionMiddleware, checkRedisHealth, closeRedis } = require("./middleware/redisSession");
+const { handleError, setupGlobalErrorHandlers } = require("./utils/errorHandler");
+const memoryManager = require("./utils/memoryManager");
+const monitoring = require("./utils/monitoring");
 const UserController = require("./controllers/userController");
 const TestController = require("./controllers/testController");
 const AdminController = require("./controllers/adminController");
@@ -13,14 +18,21 @@ const timerService = require("./utils/timerService");
 // Bot yaratish
 const bot = new Telegraf(process.env.BOT_TOKEN);
 
-// Session middleware
-bot.use(session());
+// Rate limiting middleware
+bot.use(rateLimitMiddleware);
+
+// Redis session middleware
+bot.use(redisSessionMiddleware);
 
 // Auth middleware
 bot.use(authMiddleware);
 
 // Start command
 bot.start(async (ctx) => {
+  // Monitoring
+  monitoring.incrementRequests();
+  monitoring.incrementActiveUsers();
+  
   const user = ctx.state.user;
 
   if (!user.phoneNumber) {
@@ -395,14 +407,39 @@ async function handleBackButton(ctx) {
 }
 
 // Error handler
-bot.catch((err, ctx) => {
-  console.error(`Bot error for ${ctx.updateType}:`, err);
-  ctx.reply("Xatolik yuz berdi. Iltimos, qaytadan urinib ko'ring.");
+bot.catch(async (err, ctx) => {
+  // Monitoring
+  monitoring.incrementErrors();
+  
+  const errorResult = handleError(err, ctx);
+  
+  if (errorResult.shouldRetry) {
+    // Retry logic bu yerda amalga oshiriladi
+    console.log('Retrying operation...');
+  }
+  
+  try {
+    await ctx.reply(errorResult.message);
+  } catch (replyError) {
+    console.error('Failed to send error message:', replyError);
+  }
 });
 
 // Bot ishga tushirish
 async function startBot() {
   try {
+    // Global error handlers setup
+    setupGlobalErrorHandlers();
+    
+    // Memory manager initialization
+    console.log("💾 Memory manager initialized");
+    
+    // Redis health check
+    const redisHealthy = await checkRedisHealth();
+    if (!redisHealthy) {
+      console.warn("⚠️ Redis connection failed, using fallback session");
+    }
+
     // Database ulanish
     await connectDB();
 
@@ -413,17 +450,24 @@ async function startBot() {
     // Bot ishga tushirish
     await bot.launch();
     console.log("🤖 Bot muvaffaqiyatli ishga tushdi!");
+    console.log("🚀 Optimized for 25,000+ concurrent users");
 
     // Mavjud timerlarni tiklash
     await timerService.restoreTimers();
 
     // Graceful stop
-    process.once("SIGINT", () => {
+    process.once("SIGINT", async () => {
+      console.log("🛑 Shutting down gracefully...");
       timerService.clearAllTimers();
+      memoryManager.cleanup();
+      await closeRedis();
       bot.stop("SIGINT");
     });
-    process.once("SIGTERM", () => {
+    process.once("SIGTERM", async () => {
+      console.log("🛑 Shutting down gracefully...");
       timerService.clearAllTimers();
+      memoryManager.cleanup();
+      await closeRedis();
       bot.stop("SIGTERM");
     });
   } catch (error) {

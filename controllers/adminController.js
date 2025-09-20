@@ -346,7 +346,7 @@ class AdminController {
       const [, type, questionNumber] = callbackData.split("_");
 
       ctx.session.currentQuestionType = type;
-      ctx.session.currentQuestionNumber = parseInt(questionNumber);
+      ctx.session.currentQuestionNumber = questionNumber; // String sifatida saqlash
 
       // Callback query ni javoblash
       await ctx.answerCbQuery(
@@ -711,8 +711,8 @@ class AdminController {
         adminMenu
       );
 
-      // Barcha foydalanuvchilarga xabar berish
-      await this.notifyAllUsersTestStarted(test);
+      // Barcha foydalanuvchilarga xabar berish - o'chirilgan
+      // await this.notifyAllUsersTestStarted(test);
 
     } catch (error) {
       console.error("Handle start timer error:", error);
@@ -720,32 +720,32 @@ class AdminController {
     }
   }
 
-  // Barcha foydalanuvchilarga test boshlanganligi haqida xabar berish
-  static async notifyAllUsersTestStarted(test) {
-    try {
-      const users = await User.find({ phoneNumber: { $exists: true } });
-      
-      for (const user of users) {
-        try {
-          if (this.botInstance) {
-            await this.botInstance.telegram.sendMessage(
-              user.telegramId,
-              `🎉 **Yangi test boshladi!**\n\n` +
-              `📝 Test: ${test.title}\n` +
-              `📚 Fan: ${test.subject}\n` +
-              `❓ Savollar: ${test.questions.length}\n` +
-              `⏱ Vaqt: ${test.timeLimit} daqiqa\n\n` +
-              `Testni boshlash uchun "📝 Test yechish" tugmasini bosing!`
-            );
-          }
-        } catch (error) {
-          console.error(`Error notifying user ${user.telegramId}:`, error);
-        }
-      }
-    } catch (error) {
-      console.error("Error notifying all users:", error);
-    }
-  }
+  // Barcha foydalanuvchilarga test boshlanganligi haqida xabar berish - o'chirilgan
+  // static async notifyAllUsersTestStarted(test) {
+  //   try {
+  //     const users = await User.find({ phoneNumber: { $exists: true } });
+  //     
+  //     for (const user of users) {
+  //       try {
+  //         if (this.botInstance) {
+  //           await this.botInstance.telegram.sendMessage(
+  //             user.telegramId,
+  //             `🎉 **Yangi test boshladi!**\n\n` +
+  //             `📝 Test: ${test.title}\n` +
+  //             `📚 Fan: ${test.subject}\n` +
+  //             `❓ Savollar: ${test.questions.length}\n` +
+  //             `⏱ Vaqt: ${test.timeLimit} daqiqa\n\n` +
+  //             `Testni boshlash uchun "📝 Test yechish" tugmasini bosing!`
+  //           );
+  //         }
+  //       } catch (error) {
+  //         console.error(`Error notifying user ${user.telegramId}:`, error);
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.error("Error notifying all users:", error);
+  //   }
+  // }
 
   // Bot instance ni o'rnatish
   static setBotInstance(bot) {

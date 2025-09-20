@@ -12,7 +12,13 @@ class PDFGenerator {
             left: 50,
             right: 50,
           },
+          autoFirstPage: true,
         });
+
+        // Set encoding for better Unicode support
+        doc.info.Title = "Test Natijalari";
+        doc.info.Author = "Test Bot";
+        doc.info.Subject = "Test natijalari";
 
         // Create buffer chunks array
         const chunks = [];
@@ -28,55 +34,31 @@ class PDFGenerator {
           resolve({ pdfBuffer });
         });
 
-        // Header
-        doc
-          .fontSize(14)
-          .font("Times-Roman")
-          .text("Milliy sertifikat", { align: "left" })
-          .underline(50, 50, 100, 0, { color: "black" });
-
-        doc
-          .fontSize(10)
-          .text("Test Bot Admin", { align: "right" })
-          .underline(450, 50, 100, 0, { color: "black" });
-
         // Main title
         doc
-          .fontSize(16)
-          .font("Times-Bold")
-          .text(
-            "TEST BOT ORQALI O'TKAZILGAN IMTIHONDA TALABGORLARNING RASH MODELI BO'YICHA TEKSHIRILGAN TEST NATIJALARI",
-            {
-              align: "center",
-              underline: true,
-            }
-          );
-
-        // Test info
-        doc.moveDown(0.5);
-        doc
-          .fontSize(12)
-          .font("Times-Roman")
-          .text(`Test: ${testInfo.title}`, { align: "center" });
-        doc.text(`Fan: ${testInfo.subject}`, { align: "center" });
-        doc.text(`Sana: ${new Date().toLocaleDateString("uz-UZ")}`, {
-          align: "center",
-        });
+          .fontSize(18)
+          .font("Helvetica-Bold")
+          .text("TEST BOT ORQALI O'TKAZILGAN IMTIHONDA TALABGORLARNING RASH MODELI BO'YICHA TEKSHIRILGAN TEST NATIJALARI", {
+            align: "center",
+          });
 
         doc.moveDown(1);
 
         // Table headers
         const tableTop = doc.y;
-        const colWidths = [40, 120, 50, 60, 60, 60, 60];
-        const colX = [50, 90, 210, 260, 320, 380, 440];
+        const colWidths = [50, 250, 80, 80, 80];
+        const tableWidth = 540;
+        const pageWidth = 595;
+        const tableStartX = (pageWidth - tableWidth) / 2; // Markazga joylash
+        const colX = [tableStartX, tableStartX + 50, tableStartX + 300, tableStartX + 380, tableStartX + 460];
 
         // Draw table borders
-        doc.rect(50, tableTop, 440, 25).stroke();
+        doc.rect(tableStartX, tableTop, tableWidth, 25).stroke();
 
         // Header text
         doc
           .fontSize(9)
-          .font("Times-Bold")
+          .font("Helvetica-Bold")
           .text("№", colX[0], tableTop + 5, {
             width: colWidths[0],
             align: "center",
@@ -89,20 +71,12 @@ class PDFGenerator {
             width: colWidths[2],
             align: "center",
           })
-          .text("O'rtacha", colX[3], tableTop + 5, {
+          .text("Ball", colX[3], tableTop + 5, {
             width: colWidths[3],
             align: "center",
           })
-          .text("Eng yaxshi", colX[4], tableTop + 5, {
+          .text("Daraja", colX[4], tableTop + 5, {
             width: colWidths[4],
-            align: "center",
-          })
-          .text("Foiz (%)", colX[5], tableTop + 5, {
-            width: colWidths[5],
-            align: "center",
-          })
-          .text("Daraja", colX[6], tableTop + 5, {
-            width: colWidths[6],
             align: "center",
           });
 
@@ -123,18 +97,10 @@ class PDFGenerator {
           .moveTo(colX[4], tableTop)
           .lineTo(colX[4], tableTop + 25)
           .stroke();
-        doc
-          .moveTo(colX[5], tableTop)
-          .lineTo(colX[5], tableTop + 25)
-          .stroke();
-        doc
-          .moveTo(colX[6], tableTop)
-          .lineTo(colX[6], tableTop + 25)
-          .stroke();
 
         // Data rows
         let currentY = tableTop + 25;
-        doc.fontSize(10).font("Times-Roman");
+        doc.fontSize(10).font("Helvetica");
 
         testResults.forEach((result, index) => {
           // Check if we need a new page
@@ -143,8 +109,12 @@ class PDFGenerator {
             currentY = 50;
           }
 
+          // Calculate row height based on name length
+          const nameLength = result.userName.length;
+          const rowHeight = nameLength > 20 ? 30 : 20; // Uzun ismlar uchun qator balandligini oshirish
+
           // Row background
-          doc.rect(50, currentY, 440, 20).stroke();
+          doc.rect(tableStartX, currentY, tableWidth, rowHeight).stroke();
 
           // Row data
           doc.text((index + 1).toString(), colX[0], currentY + 5, {
@@ -152,74 +122,58 @@ class PDFGenerator {
             align: "center",
           });
 
-          // Format name (replace spaces with underscores)
-          const formattedName = result.userName.replace(/\s+/g, "_");
-          doc.text(formattedName, colX[1], currentY + 5, {
+          // Uzun ismlar uchun qator balandligini oshirish
+          const nameY = rowHeight === 30 ? currentY + 8 : currentY + 5;
+          
+          // Ismni to'liq yozish, 3 ta nuqta qo'shmasdan
+          doc.text(result.userName, colX[1], nameY, {
             width: colWidths[1],
             align: "left",
           });
 
-          doc.text(result.testsTaken.toString(), colX[2], currentY + 5, {
+          // Boshqa ustunlar uchun ham mos Y pozitsiyasini ishlatish
+          const dataY = rowHeight === 30 ? currentY + 8 : currentY + 5;
+          
+          doc.text(result.testsTaken.toString(), colX[2], dataY, {
             width: colWidths[2],
             align: "center",
           });
-          doc.text(result.averageScore.toString(), colX[3], currentY + 5, {
+          doc.text(result.averageScore.toString(), colX[3], dataY, {
             width: colWidths[3],
             align: "center",
           });
-          doc.text(result.bestScore.toString(), colX[4], currentY + 5, {
+          doc.text(result.bestGrade, colX[4], dataY, {
             width: colWidths[4],
             align: "center",
           });
-          doc.text(
-            (result.percentage || 0).toString() + "%",
-            colX[5],
-            currentY + 5,
-            {
-              width: colWidths[5],
-              align: "center",
-            }
-          );
-          doc.text(result.bestGrade, colX[6], currentY + 5, {
-            width: colWidths[6],
-            align: "center",
-          });
 
-          // Vertical lines
+          // Vertical lines - qator balandligiga mos ravishda
           doc
             .moveTo(colX[1], currentY)
-            .lineTo(colX[1], currentY + 20)
+            .lineTo(colX[1], currentY + rowHeight)
             .stroke();
           doc
             .moveTo(colX[2], currentY)
-            .lineTo(colX[2], currentY + 20)
+            .lineTo(colX[2], currentY + rowHeight)
             .stroke();
           doc
             .moveTo(colX[3], currentY)
-            .lineTo(colX[3], currentY + 20)
+            .lineTo(colX[3], currentY + rowHeight)
             .stroke();
           doc
             .moveTo(colX[4], currentY)
-            .lineTo(colX[4], currentY + 20)
-            .stroke();
-          doc
-            .moveTo(colX[5], currentY)
-            .lineTo(colX[5], currentY + 20)
-            .stroke();
-          doc
-            .moveTo(colX[6], currentY)
-            .lineTo(colX[6], currentY + 20)
+            .lineTo(colX[4], currentY + rowHeight)
             .stroke();
 
-          currentY += 20;
+          currentY += rowHeight;
         });
 
         // Footer
         doc.moveDown(2);
         doc
           .fontSize(10)
-          .font("Times-Roman")
-          .text(`Jami foydalanuvchilar soni: ${testResults.length}`, {
+          .font("Helvetica")
+          .text(`Jami: ${testResults.length} ta`, {
             align: "right",
           });
 

@@ -129,7 +129,7 @@ async function simulateUserTest(user, test, userIndex) {
     await user.save();
     
     if ((userIndex + 1) % 5 === 0) {
-      console.log(`✅ ${userIndex + 1}/${users.length} foydalanuvchi test yechdi (parallel)`);
+      console.log(`✅ ${userIndex + 1} foydalanuvchi test yechdi (parallel)`);
     }
     
     return true;

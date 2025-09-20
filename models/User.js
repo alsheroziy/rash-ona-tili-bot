@@ -61,7 +61,7 @@ const userSchema = new mongoose.Schema({
       grade: String,
       writtenAnswers: [
         {
-          questionNumber: Number,
+          questionNumber: String,
           userAnswer: String,
           isCorrect: Boolean,
           correctAnswer: String,
